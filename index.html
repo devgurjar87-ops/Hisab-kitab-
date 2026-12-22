@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>डिजिटल बही-खाता | हिसाब-किताब</title>
+  <!-- सीधा PDF डाउनलोड करने के लिए html2pdf लाइब्रेरी -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --primary: #8b1e1e;
+      --primary-dark: #631313;
+      --gold: #c9972c;
+      --bg: #f6f4f0;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --green: #15803d;
+      --red: #b91c1c;
+      --whatsapp: #25D366;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    /* Header & Multi-Company Switcher */
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .header-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: var(--gold); color: #3b0a0a;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 20px; border: 2px solid #f7e3a1;
+    }
+    .firm-title h1 { margin: 0; font-size: 18px; line-height: 1.2; }
+    .firm-title small { color: #fde68a; font-size: 12px; display: block; margin-top: 2px; }
+
+    .company-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px;
+      padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.2);
+    }
+    .company-bar select {
+      flex: 1; min-width: 170px; padding: 8px 10px; border-radius: 8px; border: none;
+      font-size: 14px; font-weight: 600; color: #111; background: #fff;
+    }
+    .btn {
+      border: none; border-radius: 8px; padding: 8px 12px; font-size: 13px;
+      font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: opacity 0.2s;
+    }
+    .btn:active { opacity: 0.8; }
+    .btn-gold { background: var(--gold); color: #2d0909; }
+    .btn-light { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-wa { background: var(--whatsapp); color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-gray { background: #e5e7eb; color: #111; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 6px; }
+
+    /* Main Container */
+    .container { max-width: 1000px; margin: 14px auto; padding: 0 12px; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 4px; }
+    .tab-btn {
+      flex: 1; min-width: 110px; padding: 10px 12px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); border-radius: 10px; font-weight: 700;
+      font-size: 13px; cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Cards & Summary Grid */
+    .card {
+      background: var(--card); border-radius: 12px; padding: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05); margin-bottom: 14px; border: 1px solid var(--border);
+    }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 600px) { .summary-grid { grid-template-columns: 1fr; } }
+    .stat-box {
+      background: #fff; border-radius: 12px; padding: 12px 14px;
+      border: 1px solid var(--border); border-left: 5px solid var(--primary);
+    }
+    .stat-box.in { border-left-color: var(--green); }
+    .stat-box.out { border-left-color: var(--red); }
+    .stat-box small { color: var(--muted); font-size: 12px; font-weight: 600; }
+    .stat-box .val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px;
+      font-size: 14px; background: #fff; color: #111;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; min-width: 580px; background: #fff; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
+    th { background: #f3f4f6; font-weight: 700; color: #374151; }
+    tr:last-child td { border-bottom: none; }
+    .amt-in { color: var(--green); font-weight: 700; }
+    .amt-out { color: var(--red); font-weight: 700; }
+    .party-link { color: var(--primary); font-weight: 700; text-decoration: underline; cursor: pointer; }
+    .text-right { text-align: right; }
+
+    /* Toolbar */
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* Printable Letterhead (Shown in PDF) */
+    .letterhead {
+      display: none; text-align: center; border-bottom: 2px solid var(--primary);
+      padding-bottom: 10px; margin-bottom: 14px;
+    }
+    .letterhead h2 { margin: 0; color: var(--primary); font-size: 22px; }
+    .letterhead p { margin: 3px 0; font-size: 13px; color: #333; }
+    .pdf-footer {
+      display: none; margin-top: 28px; padding-top: 12px; border-top: 1px dashed #9ca3af;
+      justify-content: space-between; font-size: 12px; color: #374151;
+    }
+    .pdf-mode .letterhead { display: block !important; }
+    .pdf-mode .pdf-footer { display: flex !important; }
+    .pdf-mode .no-pdf { display: none !important; }
+    .pdf-mode .table-wrap { border: 1px solid #9ca3af; overflow: visible !important; }
+    .pdf-mode table { min-width: 100% !important; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; width: 100%; max-width: 440px; border-radius: 14px;
+      padding: 18px; max-height: 90vh; overflow-y: auto;
+    }
+    .modal h3 { margin: 0 0 12px; color: var(--primary); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-icon">₹</div>
+        <div class="firm-title">
+          <h1 id="hdrFirmName">मेरी फर्म / बही-खाता</h1>
+          <small id="hdrFirmMeta">मोबाइल: जोड़ें | पता: जोड़ें</small>
+        </div>
+      </div>
+      <div class="toolbar-group">
+        <button class="btn btn-light btn-sm" onclick="openFirmModal()">फर्म एडिट करें</button>
+        <button class="btn btn-gold btn-sm" onclick="openBackupModal()">डेटा / बैकअप</button>
+      </div>
+    </div>
+
+    <div class="company-bar">
+      <select id="companySelect" onchange="switchCompany(this.value)"></select>
+      <button class="btn btn-gold btn-sm" onclick="openNewCompanyModal()">+ नई फर्म / बही</button>
+      <button class="btn btn-light btn-sm" onclick="deleteCurrentCompany()">फर्म हटाएं</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" id="tabBtnCash" onclick="switchTab('cash')">कैश बुक (Cash Book)</button>
+      <button class="tab-btn" id="tabBtnLedger" onclick="switchTab('ledger')">लेजर खाते (Ledger)</button>
+      <button class="tab-btn" id="tabBtnSummary" onclick="switchTab('summary')">सभी खातों का सारांश</button>
+    </div>
+
+    <!-- Printable Area -->
+    <div id="printable-area">
+      <div class="letterhead">
+        <h2 id="lhName">मेरी फर्म</h2>
+        <p id="lhMeta"></p>
+        <p id="lhReportTitle" style="font-weight:700; margin-top:6px;"></p>
+      </div>
+
+      <!-- TAB 1: CASH BOOK -->
+      <div id="tabCash">
+        <div class="summary-grid">
+          <div class="stat-box in">
+            <small>कुल आवक (पैसा आया / Credit)</small>
+            <div class="val amt-in" id="statIn">₹0</div>
+          </div>
+          <div class="stat-box out">
+            <small>कुल जावक (पैसा गया / Debit)</small>
+            <div class="val amt-out" id="statOut">₹0</div>
+          </div>
+          <div class="stat-box">
+            <small>हाथ में कैश बैलेंस (Cash in Hand)</small>
+            <div class="val" id="statBal">₹0</div>
+          </div>
+        </div>
+
+        <!-- Entry Form -->
+        <div class="card no-pdf">
+          <h3 style="margin:0 0 10px; font-size:15px; color:var(--primary);">नई एंट्री करें (कैश बुक + ऑटो लेजर)</h3>
+          <form id="entryForm" onsubmit="addEntry(event)">
+            <div class="form-grid">
+              <div>
+                <label>दिनांक (Date)</label>
+                <input type="date" id="eDate" required />
+              </div>
+              <div>
+                <label>प्रकार (Type)</label>
+                <select id="eType" required>
+                  <option value="IN">पैसा आया (Receipt / जमा)</option>
+                  <option value="OUT">पैसा गया (Payment / नाम)</option>
+                </select>
+              </div>
+              <div>
+                <label>पार्टी / खाते का नाम</label>
+                <input type="text" id="eParty" list="partyList" placeholder="जैसे: राजेश ट्रेडर्स" required />
+                <datalist id="partyList"></datalist>
+              </div>
+              <div>
+                <label>रकम (₹ Amount)</label>
+                <input type="number" id="eAmount" step="0.01" min="0.01" placeholder="0.00" required />
+              </div>
+              <div>
+                <label>विवरण (Note / Remark)</label>
+                <input type="text" id="eNote" placeholder="नकद / बिल नं. / विवरण" />
+              </div>
+            </div>
+            <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="submit" class="btn btn-primary">एंट्री सेव करें</button>
+              <button type="button" class="btn btn-gray" onclick="resetForm()">रीसेट</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <strong style="font-size:15px;">कैश बुक रजिस्टर</strong>
+            <div class="toolbar-group no-pdf">
+              <input type="text" id="cashSearch" placeholder="पार्टी या विवरण खोजें..." oninput="renderCashBook()" style="width:180px; padding:6px 10px;" />
+              <button class="btn btn-primary btn-sm" onclick="downloadPDF('कैश बुक रिपोर्ट')">PDF डाउनलोड</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>फोलियो</th>
+                  <th>दिनांक</th>
+                  <th>पार्टी / विवरण</th>
+                  <th class="text-right">आवक (आया)</th>
+                  <th class="text-right">जावक (गया)</th>
+                  <th class="no-pdf text-right">हटाएं</th>
+                </tr>
+              </thead>
+              <tbody id="cashTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: PARTY LEDGER -->
+      <div id="tabLedger" class="hidden">
+        <div class="card no-pdf">
+          <div class="form-grid" style="align-items:end;">
+            <div>
+              <label>पार्टी / खाता चुनें</label>
+              <select id="ledgerSelect" onchange="renderLedger()"></select>
+            </div>
+            <div>
+              <label>पार्टी का मोबाइल नंबर (WhatsApp के लिए)</label>
+              <input type="tel" id="ledgerPhone" maxlength="10" placeholder="10 अंकों का नंबर" />
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="savePartyPhone()">नंबर सेव करें</button>
+              <button class="btn btn-wa" onclick="shareLedgerWhatsApp()">WhatsApp पर भेजें</button>
+              <button class="btn btn-green" onclick="downloadPDF('पार्टी लेजर')">PDF डाउनलोड</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="summary-grid" id="ledgerStats"></div>
+
+        <div class="card">
+          <div class="toolbar">
+            <strong id="ledgerTitle" style="font-size:15px;">पार्टी लेजर विवरण</strong>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>दिनांक</th>
+                  <th>फोलियो</th>
+                  <th>विवरण</th>
+                  <th class="text-right">नाम (Debit)</th>
+                  <th class="text-right">जमा (Credit)</th>
+                  <th class="text-right">शेष (Balance)</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: ALL ACCOUNTS SUMMARY -->
+      <div id="tabSummary" class="hidden">
+        <div class="card">
+          <div class="toolbar">
+            <strong style="font-size:15px;">सभी खातों का बकाया सारांश</strong>
+            <div class="toolbar-group no-pdf">
+              <button class="btn btn-primary btn-sm" onclick="downloadPDF('सभी खातों का सारांश')">PDF डाउनलोड</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>पार्टी / खाते का नाम</th>
+                  <th class="text-right">कुल नाम (Debit)</th>
+                  <th class="text-right">कुल जमा (Credit)</th>
+                  <th class="text-right">अंतिम शेष</th>
+                  <th class="no-pdf text-right">कार्रवाई</th>
+                </tr>
+              </thead>
+              <tbody id="summaryTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PDF Footer -->
+      <div class="pdf-footer">
+        <span id="pdfDateLine"></span>
+        <span>अधिकृत हस्ताक्षर / मोहर</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT FIRM -->
+  <div class="modal-backdrop" id="firmModal">
+    <div class="modal">
+      <h3>फर्म का विवरण एडिट करें</h3>
+      <label>फर्म / दुकान / बही का नाम</label>
+      <input type="text" id="fName" style="margin-bottom:10px;" />
+      <label>मोबाइल नंबर</label>
+      <input type="tel" id="fPhone" style="margin-bottom:10px;" />
+      <label>पता / शहर / GST (वैकल्पिक)</label>
+      <input type="text" id="fAddress" />
+      <div class="modal-actions">
+        <button class="btn btn-gray" onclick="closeModal('firmModal')">रद्द करें</button>
+        <button class="btn btn-primary" onclick="saveFirmDetails()">सेव करें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NEW COMPANY -->
+  <div class="modal-backdrop" id="newCompanyModal">
+    <div class="modal">
+      <h3>नई फर्म / बही-खाता जोड़ें</h3>
+      <label>फर्म / बही का नाम</label>
+      <input type="text" id="ncName" placeholder="जैसे: किराया खाता / गोदाम हिसाब" style="margin-bottom:10px;" />
+      <label>मोबाइल नंबर</label>
+      <input type="tel" id="ncPhone" placeholder="मोबाइल नंबर" style="margin-bottom:10px;" />
+      <label>पता / विवरण</label>
+      <input type="text" id="ncAddress" placeholder="शहर / पता" />
+      <div class="modal-actions">
+        <button class="btn btn-gray" onclick="closeModal('newCompanyModal')">रद्द करें</button>
+        <button class="btn btn-primary" onclick="createNewCompany()">बही बनाएं</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BACKUP / RESTORE -->
+  <div class="modal-backdrop" id="backupModal">
+    <div class="modal">
+      <h3>डेटा बैकअप व रीस्टोर</h3>
+      <p style="font-size:13px; color:#4b5563; margin-top:0;">
+        अपनी सभी फर्मों, पार्टियों के मोबाइल नंबर और लेन-देन को सुरक्षित रखने के लिए JSON बैकअप डाउनलोड करें।
+      </p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="btn btn-green" onclick="exportJSON()">सभी डेटा का JSON बैकअप डाउनलोड करें</button>
+        <label style="margin:6px 0 0;">पुरानी बैकअप फाइल से रीस्टोर करें (.json):</label>
+        <input type="file" accept=".json" onchange="importJSON(event)" />
+        <button class="btn btn-red" onclick="clearCurrentCompanyData()" style="margin-top:8px;">इस फर्म की सभी एंट्री साफ़ करें</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-gray" onclick="closeModal('backupModal')">बंद करें</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'hisab_kitab_multi_v2';
+    let appData = { activeId: '', companies: [] };
+
+    function defaultCompany(name = 'मेरी मुख्य फर्म', phone = '', address = '') {
+      return {
+        id: 'cmp_' + Date.now() + '_' + Math.floor(Math.random()*1000),
+        name, phone, address,
+        nextFolio: 101,
+        entries: [],
+        partyPhones: {}
+      };
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          appData = JSON.parse(raw);
+        }
+      } catch (e) {}
+      if (!appData.companies || appData.companies.length === 0) {
+        const c = defaultCompany();
+        appData = { activeId: c.id, companies: [c] };
+        saveData();
+      }
+      if (!appData.companies.some(c => c.id === appData.activeId)) {
+        appData.activeId = appData.companies[0].id;
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    }
+
+    function getActive() {
+      return appData.companies.find(c => c.id === appData.activeId) || appData.companies[0];
+    }
+
+    function fmt(num) {
+      return '₹' + Number(num || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function init() {
+      loadData();
+      document.getElementById('eDate').value = todayISO();
+      renderAll();
+    }
+
+    function renderAll() {
+      const c = getActive();
+      // Header
+      document.getElementById('hdrFirmName').textContent = c.name;
+      document.getElementById('hdrFirmMeta').textContent = `मोबाइल: ${c.phone || 'जोड़ें'} | पता: ${c.address || 'जोड़ें'}`;
+
+      // Company Dropdown
+      const sel = document.getElementById('companySelect');
+      sel.innerHTML = appData.companies.map(cmp =>
+        `<option value="${cmp.id}" ${cmp.id === c.id ? 'selected' : ''}>${cmp.name}</option>`
+      ).join('');
+
+      // Datalist of parties
+      const parties = getPartyList(c);
+      document.getElementById('partyList').innerHTML = parties.map(p => `<option value="${p}"></option>`).join('');
+
+      renderCashBook();
+      renderLedgerSelect();
+      renderLedger();
+      renderSummary();
+    }
+
+    function getPartyList(c) {
+      const set = new Set();
+      c.entries.forEach(e => { if (e.party) set.add(e.party.trim()); });
+      return Array.from(set).sort((a,b) => a.localeCompare(b, 'hi'));
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tabCash').classList.toggle('hidden', tab !== 'cash');
+      document.getElementById('tabLedger').classList.toggle('hidden', tab !== 'ledger');
+      document.getElementById('tabSummary').classList.toggle('hidden', tab !== 'summary');
+      document.getElementById('tabBtnCash').classList.toggle('active', tab === 'cash');
+      document.getElementById('tabBtnLedger').classList.toggle('active', tab === 'ledger');
+      document.getElementById('tabBtnSummary').classList.toggle('active', tab === 'summary');
+      if (tab === 'ledger') renderLedger();
+      if (tab === 'summary') renderSummary();
+    }
+
+    function switchCompany(id) {
+      appData.activeId = id;
+      saveData();
+      renderAll();
+    }
+
+    function openNewCompanyModal() {
+      document.getElementById('ncName').value = '';
+      document.getElementById('ncPhone').value = '';
+      document.getElementById('ncAddress').value = '';
+      document.getElementById('newCompanyModal').classList.add('open');
+    }
+
+    function createNewCompany() {
+      const name = document.getElementById('ncName').value.trim();
+      if (!name) return alert('कृपया फर्म या बही का नाम लिखें।');
+      const phone = document.getElementById('ncPhone').value.trim();
+      const address = document.getElementById('ncAddress').value.trim();
+      const nc = defaultCompany(name, phone, address);
+      appData.companies.push(nc);
+      appData.activeId = nc.id;
+      saveData();
+      closeModal('newCompanyModal');
+      renderAll();
+    }
+
+    function deleteCurrentCompany() {
+      if (appData.companies.length <= 1) return alert('कम से कम एक फर्म/बही रहना आवश्यक है।');
+      const c = getActive();
+      if (!confirm(`क्या आप वाकई "${c.name}" और इसका सारा डेटा हटाना चाहते हैं?`)) return;
+      appData.companies = appData.companies.filter(x => x.id !== c.id);
+      appData.activeId = appData.companies[0].id;
+      saveData();
+      renderAll();
+    }
+
+    function openFirmModal() {
+      const c = getActive();
+      document.getElementById('fName').value = c.name;
+      document.getElementById('fPhone').value = c.phone;
+      document.getElementById('fAddress').value = c.address;
+      document.getElementById('firmModal').classList.add('open');
+    }
+
+    function saveFirmDetails() {
+      const c = getActive();
+      const name = document.getElementById('fName').value.trim();
+      if (!name) return alert('फर्म का नाम खाली नहीं रह सकता।');
+      c.name = name;
+      c.phone = document.getElementById('fPhone').value.trim();
+      c.address = document.getElementById('fAddress').value.trim();
+      saveData();
+      closeModal('firmModal');
+      renderAll();
+    }
+
+    function openBackupModal() { document.getElementById('backupModal').classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function resetForm() {
+      document.getElementById('eParty').value = '';
+      document.getElementById('eAmount').value = '';
+      document.getElementById('eNote').value = '';
+      document.getElementById('eDate').value = todayISO();
+    }
+
+    function addEntry(e) {
+      e.preventDefault();
+      const c = getActive();
+      const date = document.getElementById('eDate').value;
+      const type = document.getElementById('eType').value;
+      const party = document.getElementById('eParty').value.trim();
+      const amount = parseFloat(document.getElementById('eAmount').value);
+      const note = document.getElementById('eNote').value.trim();
+      if (!party || isNaN(amount) || amount <= 0) return alert('कृपया सही नाम और रकम दर्ज करें।');
+
+      const folio = 'CF-' + c.nextFolio++;
+      c.entries.push({ id: Date.now(), folio, date, type, party, amount, note });
+      saveData();
+      resetForm();
+      renderAll();
+    }
+
+    function deleteEntry(id) {
+      if (!confirm('क्या आप इस एंट्री को हटाना चाहते हैं?')) return;
+      const c = getActive();
+      c.entries = c.entries.filter(x => x.id !== id);
+      saveData();
+      renderAll();
+    }
+
+    function renderCashBook() {
+      const c = getActive();
+      const q = (document.getElementById('cashSearch').value || '').trim().toLowerCase();
+      let totalIn = 0, totalOut = 0;
+      c.entries.forEach(x => { if (x.type === 'IN') totalIn += x.amount; else totalOut += x.amount; });
+
+      document.getElementById('statIn').textContent = fmt(totalIn);
+      document.getElementById('statOut').textContent = fmt(totalOut);
+      document.getElementById('statBal').textContent = fmt(totalIn - totalOut);
+
+      const list = c.entries
+        .filter(x => !q || x.party.toLowerCase().includes(q) || (x.note || '').toLowerCase().includes(q) || x.folio.toLowerCase().includes(q))
+        .slice().reverse();
+
+      const tbody = document.getElementById('cashTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#6b7280; padding:18px;">अभी कोई एंट्री नहीं है।</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(x => `
+        <tr>
+          <td><strong>${x.folio}</strong></td>
+          <td>${x.date}</td>
+          <td>
+            <span class="party-link" onclick="openPartyLedger('${x.party.replace(/'/g, "\\'")}')">${x.party}</span>
+            ${x.note ? `<div style="font-size:11px; color:#6b7280;">${x.note}</div>` : ''}
+          </td>
+          <td class="text-right amt-in">${x.type === 'IN' ? fmt(x.amount) : '-'}</td>
+          <td class="text-right amt-out">${x.type === 'OUT' ? fmt(x.amount) : '-'}</td>
+          <td class="no-pdf text-right"><button class="btn btn-red btn-sm" onclick="deleteEntry(${x.id})">हटाएं</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function openPartyLedger(party) {
+      switchTab('ledger');
+      document.getElementById('ledgerSelect').value = party;
+      renderLedger();
+    }
+
+    function renderLedgerSelect() {
+      const c = getActive();
+      const parties = getPartyList(c);
+      const sel = document.getElementById('ledgerSelect');
+      const prev = sel.value;
+      if (parties.length === 0) {
+        sel.innerHTML = `<option value="">कोई पार्टी नहीं</option>`;
+        return;
+      }
+      sel.innerHTML = parties.map(p => `<option value="${p}">${p}</option>`).join('');
+      if (parties.includes(prev)) sel.value = prev;
+    }
+
+    function savePartyPhone() {
+      const c = getActive();
+      const party = document.getElementById('ledgerSelect').value;
+      if (!party) return;
+      const phone = document.getElementById('ledgerPhone').value.replace(/\D/g, '').slice(0, 10);
+      c.partyPhones[party] = phone;
+      saveData();
+      alert(`${party} का मोबाइल नंबर सेव हो गया!`);
+    }
+
+    function renderLedger() {
+      const c = getActive();
+      const party = document.getElementById('ledgerSelect').value;
+      const tbody = document.getElementById('ledgerTableBody');
+      const stats = document.getElementById('ledgerStats');
+      if (!party) {
+        document.getElementById('ledgerTitle').textContent = 'पार्टी लेजर विवरण';
+        document.getElementById('ledgerPhone').value = '';
+        stats.innerHTML = '';
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#6b7280; padding:18px;">कृपया पहले कैश बुक में कोई एंट्री करें।</td></tr>`;
+        return;
+      }
+
+      document.getElementById('ledgerTitle').textContent = `लेजर खाता: ${party}`;
+      document.getElementById('ledgerPhone').value = c.partyPhones[party] || '';
+
+      const txns = c.entries.filter(x => x.party === party).sort((a,b) => a.date.localeCompare(b.date) || a.id - b.id);
+      let debit = 0, credit = 0, run = 0;
+      const rows = txns.map(x => {
+        // कैश बुक में पैसा गया (OUT) = पार्टी को दिया (Debit/नाम)
+        // कैश बुक में पैसा आया (IN) = पार्टी से मिला (Credit/जमा)
+        const d = x.type === 'OUT' ? x.amount : 0;
+        const cr = x.type === 'IN' ? x.amount : 0;
+        debit += d; credit += cr; run += (d - cr);
+        const balTxt = run > 0 ? `${fmt(run)} लेना` : run < 0 ? `${fmt(Math.abs(run))} देना` : '₹0 बराबर';
+        return `
+          <tr>
+            <td>${x.date}</td>
+            <td>${x.folio}</td>
+            <td>${x.note || (x.type === 'OUT' ? 'भुगतान दिया' : 'रकम प्राप्त')}</td>
+            <td class="text-right amt-out">${d ? fmt(d) : '-'}</td>
+            <td class="text-right amt-in">${cr ? fmt(cr) : '-'}</td>
+            <td class="text-right"><strong>${balTxt}</strong></td>
+          </tr>
+        `;
+      }).join('');
+
+      const finalTxt = run > 0 ? `${fmt(run)} (लेना है)` : run < 0 ? `${fmt(Math.abs(run))} (देना है)` : '₹0 (हिसाब बराबर)';
+      stats.innerHTML = `
+        <div class="stat-box out"><small>कुल नाम (Debit / दिया)</small><div class="val amt-out">${fmt(debit)}</div></div>
+        <div class="stat-box in"><small>कुल जमा (Credit / मिला)</small><div class="val amt-in">${fmt(credit)}</div></div>
+        <div class="stat-box"><small>अंतिम शेष</small><div class="val">${finalTxt}</div></div>
+      `;
+      tbody.innerHTML = rows;
+    }
+
+    function renderSummary() {
+      const c = getActive();
+      const parties = getPartyList(c);
+      const tbody = document.getElementById('summaryTableBody');
+      if (parties.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#6b7280; padding:18px;">अभी कोई खाता नहीं बना है।</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = parties.map(p => {
+        let debit = 0, credit = 0;
+        c.entries.filter(x => x.party === p).forEach(x => {
+          if (x.type === 'OUT') debit += x.amount; else credit += x.amount;
+        });
+        const bal = debit - credit;
+        const balTxt = bal > 0 ? `<span class="amt-out">${fmt(bal)} लेना</span>` : bal < 0 ? `<span class="amt-in">${fmt(Math.abs(bal))} देना</span>` : '₹0 बराबर';
+        return `
+          <tr>
+            <td><span class="party-link" onclick="openPartyLedger('${p.replace(/'/g, "\\'")}')">${p}</span></td>
+            <td class="text-right amt-out">${fmt(debit)}</td>
+            <td class="text-right amt-in">${fmt(credit)}</td>
+            <td class="text-right">${balTxt}</td>
+            <td class="no-pdf text-right">
+              <button class="btn btn-wa btn-sm" onclick="sharePartyDirect('${p.replace(/'/g, "\\'")}')">WhatsApp</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function shareLedgerWhatsApp() {
+      const party = document.getElementById('ledgerSelect').value;
+      if (party) sharePartyDirect(party);
+    }
+
+    function sharePartyDirect(party) {
+      const c = getActive();
+      const txns = c.entries.filter(x => x.party === party);
+      let debit = 0, credit = 0;
+      txns.forEach(x => { if (x.type === 'OUT') debit += x.amount; else credit += x.amount; });
+      const bal = debit - credit;
+      const balTxt = bal > 0 ? `${fmt(bal)} (लेना है)` : bal < 0 ? `${fmt(Math.abs(bal))} (देना है)` : '₹0 (बराबर)';
+      const phone = (c.partyPhones[party] || '').replace(/\D/g, '');
+      const recent = txns.slice(-5).map(x => `• ${x.date}: ${x.type === 'OUT' ? 'नाम' : 'जमा'} ${fmt(x.amount)}`).join('\n');
+
+      const msg = `*${c.name}*\n${c.phone ? 'मो: ' + c.phone + '\n' : ''}\nनमस्ते *${party}*,\nआपका लेजर हिसाब:\n• कुल नाम (Debit): ${fmt(debit)}\n• कुल जमा (Credit): ${fmt(credit)}\n• *अंतिम शेष: ${balTxt}*\n\nआखिरी लेन-देन:\n${recent}\n(दिनांक: ${todayISO()})`;
+      const url = phone.length === 10
+        ? `https://wa.me/91${phone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank');
+    }
+
+    // सीधा PDF डाउनलोड फंक्शन (html2pdf.js)
+    function downloadPDF(reportTitle) {
+      if (typeof html2pdf === 'undefined') {
+        alert('PDF लाइब्रेरी लोड नहीं हो पाई। कृपया इंटरनेट कनेक्शन जांचें और पेज को रिफ्रेश करें।');
+        return;
+      }
+      const c = getActive();
+      const area = document.getElementById('printable-area');
+      document.getElementById('lhName').textContent = c.name;
+      document.getElementById('lhMeta').textContent = `मोबाइल: ${c.phone || '-'} | पता: ${c.address || '-'}`;
+      document.getElementById('lhReportTitle').textContent = reportTitle;
+      document.getElementById('pdfDateLine').textContent = `प्रिंट दिनांक: ${new Date().toLocaleString('hi-IN')}`;
+
+      area.classList.add('pdf-mode');
+      const safeName = c.name.replace(/[^a-zA-Z0-9\u0900-\u097F_-]/g, '_');
+      const opt = {
+        margin: [10, 8, 10, 8],
+        filename: `${safeName}_${todayISO()}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, logging: false },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      html2pdf().set(opt).from(area).save().then(() => {
+        area.classList.remove('pdf-mode');
+      }).catch(err => {
+        area.classList.remove('pdf-mode');
+        alert('PDF डाउनलोड में समस्या आई: ' + err);
+      });
+    }
+
+    // JSON Backup & Restore
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hisab_kitab_backup_${todayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.companies) && parsed.companies.length > 0) {
+            appData = parsed;
+            saveData();
+            closeModal('backupModal');
+            renderAll();
+            alert('बैकअप सफलतापूर्वक रीस्टोर हो गया!');
+          } else {
+            alert('यह सही बैकअप फाइल नहीं है।');
+          }
+        } catch (err) {
+          alert('फाइल पढ़ने में त्रुटि: ' + err);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function clearCurrentCompanyData() {
+      const c = getActive();
+      if (!confirm(`क्या आप "${c.name}" की सभी एंट्री मिटाना चाहते हैं?`)) return;
+      c.entries = [];
+      c.nextFolio = 101;
+      saveData();
+      closeModal('backupModal');
+      renderAll();
+    }
+
+    init();
+  </script>
+</body>
+</html>
